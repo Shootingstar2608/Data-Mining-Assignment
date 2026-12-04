@@ -33,7 +33,7 @@ def load_dashboard(root: Path) -> dict:
     output = root / "outputs"
     required = ["run_summary.json", "data_audit.json", "tables/customer_segments.csv",
                 "tables/segment_profiles.csv", "tables/model_comparison.csv",
-                "tables/kmeans_selection.csv", "tables/seed_stability.csv",
+                "tables/kmeans_selection.csv", "tables/seed_stability.csv", "tables/kmeans_seed_stability.csv",
                 "tables/preprocessing_sensitivity.csv", "tables/model_agreement.csv",
                 "gmm_bic/run_summary.json", "gmm_bic/tables/regularization_sensitivity.csv"]
     missing = [name for name in required if not (output / name).is_file()]
@@ -64,6 +64,7 @@ def load_dashboard(root: Path) -> dict:
         "comparison": pd.read_csv(output / "tables/model_comparison.csv"),
         "selection": pd.read_csv(output / "tables/kmeans_selection.csv"),
         "stability": pd.read_csv(output / "tables/seed_stability.csv"),
+        "report_stability": pd.read_csv(output / "tables/kmeans_seed_stability.csv"),
         "sensitivity": pd.read_csv(output / "tables/preprocessing_sensitivity.csv"),
         "agreement": pd.read_csv(output / "tables/model_agreement.csv"),
         "gmm_sensitivity": pd.read_csv(output / "gmm_bic/tables/regularization_sensitivity.csv"),

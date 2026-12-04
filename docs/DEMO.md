@@ -35,8 +35,9 @@ Streamlit có thể cần mạng để tải một số tài nguyên frontend t�
 - Đổi Silhouette sang DaviesBouldin: K-Means không thắng mọi chỉ số.
 - Mở Chọn số cụm, nêu rõ k=2 có silhouette cao hơn; k=4 được chọn để có mức
   chi tiết phục vụ hành động và vẫn ổn định, dễ giải thích.
-- Mở độ ổn định và độ nhạy: K-Means ổn định qua seed; số nhóm GMM BIC nhạy
-  với regularization. GMM BIC là phương án khám phá.
+- Mở độ ổn định: Bảng 10 dùng 10 seed (0–9), k=3/4/5, so với seed 0.
+- GMM so sánh dùng n_init=5, k=4. Biểu đồ BIC chính khảo sát k=2–8.
+- Độ nhạy GMM BIC ở phần bổ sung dùng cấu hình riêng, không thuộc bảng so sánh của PDF.
 - Không gọi silhouette hoặc xác suất GMM là accuracy.
 
 ## Người 4 · Visualize, khoảng 2 phút

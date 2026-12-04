@@ -51,7 +51,7 @@ def verify(input_path: Path, output: Path):
         np.testing.assert_array_equal(recomputed[col], saved[col])
     comparison = pd.read_csv(output / "tables/model_comparison.csv").set_index("Model")
     for name, labels in [("K-Means k=4", saved.KMeans_Cluster), ("GMM k=4", saved.GMM_Cluster),
-                         ("Ward k=4", saved.HC_Cluster), ("GMM BIC", saved.GMM_BIC_Cluster),
+                         ("Ward k=4", saved.HC_Cluster),
                          ("RFM scoring", saved.RFM_Segment.astype("category").cat.codes)]:
         for key, value in metrics(x, labels).items():
             np.testing.assert_allclose(value, comparison.loc[name, key], rtol=1e-8, atol=1e-10)
@@ -70,7 +70,8 @@ def verify(input_path: Path, output: Path):
     if set(strategies.Segment) != set(saved.Segment):
         raise ValueError("Strategy table does not cover every segment")
     for name in ("rfm_distributions", "kmeans_selection", "ward_dendrogram", "kmeans_pca",
-                 "segment_profiles", "customer_value_shares", "rfm_vs_kmeans", "model_comparison"):
+                 "segment_profiles", "customer_value_shares", "rfm_vs_kmeans", "model_comparison",
+                 "model_agreement", "gmm_bic"):
         if (output / "figures" / f"{name}.png").stat().st_size == 0:
             raise ValueError(f"Empty diagnostic figure: {name}")
     print(f"PASS integrated project: {len(saved):,} customers, models, scores, metrics and profiles")

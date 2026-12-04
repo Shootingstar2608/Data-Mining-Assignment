@@ -2,3 +2,4 @@
 *.png binary
 *.xlsx binary
 *.joblib binary
+*.pdf binary

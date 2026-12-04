@@ -69,24 +69,59 @@ class TransactionTests(unittest.TestCase):
 
 
 class ScoringTests(unittest.TestCase):
-    def test_ties_and_row_order(self):
+    def test_report_quintiles_break_ties_by_row_order(self):
         frame = pd.DataFrame({"CustomerID": range(100), "Frequency": [1]*45 + [2]*25 + list(range(3, 33))})
         frame["score"] = quintile_score(frame.Frequency)
-        self.assertEqual(frame.loc[frame.Frequency.eq(1), "score"].nunique(), 1)
+        self.assertGreater(frame.loc[frame.Frequency.eq(1), "score"].nunique(), 1)
+        self.assertEqual(frame.score.value_counts().tolist(), [20]*5)
         shuffled = frame.sample(frac=1, random_state=42)
-        pd.testing.assert_series_equal(quintile_score(shuffled.Frequency).sort_index(), frame.score.rename(None))
+        self.assertFalse(quintile_score(shuffled.Frequency).sort_index().equals(frame.score))
 
     def test_direction_and_constant_values(self):
         values = pd.Series([1., 2., 3., 4., 5.])
         self.assertLess(quintile_score(values).iloc[0], quintile_score(values).iloc[-1])
         self.assertGreater(quintile_score(values, False).iloc[0], quintile_score(values, False).iloc[-1])
-        self.assertEqual(quintile_score(pd.Series([1]*30)).nunique(), 1)
+        self.assertEqual(quintile_score(pd.Series([1]*30)).value_counts().tolist(), [6]*5)
 
     def test_all_rule_codes_are_mapped(self):
         # The rule map covers the 25 possible R/F score combinations.
         values = pd.DataFrame([(r, f) for r in range(1, 6) for f in range(1, 6)], columns=["Recency", "Frequency"])
         values["Monetary"] = np.arange(1, 26)
         self.assertFalse(rfm_segments(values).RFM_Segment.str.fullmatch(r"\d\d").any())
+
+
+class PDFRegressionTests(unittest.TestCase):
+    """The PDF's chapter 3 uses the preserved PR1 analysis as its reference."""
+
+    def test_saved_assignments_reproduce_pdf_reference(self):
+        from sklearn.metrics import adjusted_rand_score
+        root = Path(__file__).resolve().parents[1]
+        expected = pd.read_csv(root / "results/pr1_snapshot/customer_segments.csv").sort_values("CustomerID")
+        actual = pd.read_csv(root / "outputs/tables/customer_segments.csv").sort_values("CustomerID")
+        np.testing.assert_array_equal(actual.CustomerID, expected.CustomerID)
+        for col in ["R_Score", "F_Score", "M_Score", "RFM_Segment"]:
+            np.testing.assert_array_equal(actual[col], expected[col])
+        from demo_data import SEGMENTS
+        np.testing.assert_array_equal(actual.Segment.map(SEGMENTS), expected.Segment)
+        for col in ["KMeans_Cluster", "GMM_Cluster", "HC_Cluster"]:
+            self.assertAlmostEqual(adjusted_rand_score(actual[col], expected[col]), 1.)
+        np.testing.assert_allclose(actual.GMM_Confidence, expected.GMM_Confidence, atol=1e-10)
+
+    def test_pdf_comparison_and_gmm_configuration(self):
+        import json
+        import joblib
+        root = Path(__file__).resolve().parents[1]
+        expected = pd.read_csv(root / "results/pr1_snapshot/model_comparison.csv")
+        actual = pd.read_csv(root / "outputs/tables/model_comparison.csv")
+        np.testing.assert_allclose(
+            actual[["Silhouette", "DaviesBouldin", "CalinskiHarabasz"]],
+            expected[["Silhouette ↑", "Davies-Bouldin ↓", "Calinski-Harabasz ↑"]], rtol=1e-8)
+        model = joblib.load(root / "outputs/model/gmm_k4.joblib")["model"]
+        self.assertEqual(model.n_init, 5)
+        self.assertEqual(model.covariance_type, "full")
+        self.assertEqual(model.reg_covar, .1)
+        summary = json.loads((root / "outputs/run_summary.json").read_text())
+        self.assertAlmostEqual(summary["gmm_k4_bic"], 29779.540127885564, places=6)
 
 
 class ProvenanceTests(unittest.TestCase):

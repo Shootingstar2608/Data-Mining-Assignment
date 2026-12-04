@@ -53,8 +53,24 @@ phân khúc hiện tại; đây không phải đánh giá khả năng dự báo 
 
 ![Phân phối](../outputs/figures/rfm_distributions.png)
 
-RFM scoring là baseline quy tắc. Điểm theo ngưỡng phân vị thực nghiệm, các giá trị
-bằng nhau nhận cùng điểm; vì thế số khách mỗi mức điểm không nhất thiết bằng nhau.
+RFM scoring là baseline quy tắc. Các giá trị được xếp hạng bằng
+`rank(method="first")` trước khi chia năm mức bằng `qcut`.
+Mỗi mức có số khách bằng nhau; các giá trị bằng nhau có thể nhận điểm khác nhau
+theo thứ tự dòng. Pipeline cố định thứ tự CustomerID tăng dần, đúng cấu hình
+Chương 3 của `main.pdf`.
+
+| RFM_Segment | CustomerCount | RecencyMedian | FrequencyMedian | MonetaryMedian | TotalMonetary | CustomerShare | MonetaryShare |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Hibernating | 1072 | 219.0000 | 1.0000 | 274.0100 | 429,774.1600 | 0.2481 | 0.0520 |
+| Loyal | 814 | 29.0000 | 5.0000 | 1,677.0000 | 2,198,451.0900 | 0.1884 | 0.2658 |
+| Champions | 630 | 5.0000 | 8.0000 | 2,549.4650 | 4,192,123.3800 | 0.1458 | 0.5069 |
+| At Risk | 592 | 135.0000 | 3.0000 | 665.1600 | 601,768.5800 | 0.1370 | 0.0728 |
+| Potential Loyalists | 477 | 17.0000 | 2.0000 | 503.7600 | 319,955.5600 | 0.1104 | 0.0387 |
+| About to Sleep | 347 | 52.0000 | 1.0000 | 316.8800 | 152,296.6200 | 0.0803 | 0.0184 |
+| Need Attention | 187 | 51.0000 | 2.0000 | 617.6500 | 154,720.1400 | 0.0433 | 0.0187 |
+| Promising | 96 | 22.0000 | 1.0000 | 223.8650 | 33,433.6600 | 0.0222 | 0.0040 |
+| Can't Lose Them | 64 | 105.0000 | 7.0000 | 2,099.1750 | 171,744.8000 | 0.0148 | 0.0208 |
+| New | 41 | 7.0000 | 1.0000 | 248.0800 | 15,369.3300 | 0.0095 | 0.0019 |
 
 ## 4. Mô hình và cách chọn
 
@@ -62,10 +78,22 @@ K-Means khảo sát k=2–10, xét inertia, silhouette, Davies–Bouldin, độ 
 và khả năng diễn giải. k=4 là cấu hình kinh doanh được chọn để có bốn nhóm hành động;
 không khẳng định k=4 tối ưu tuyệt đối trên mọi chỉ số.
 
-GMM k=4 dùng full covariance, reg_covar=0.1, 30 lần khởi tạo. Ward dùng k=4.
-GMM BIC khảo sát 2–10 thành phần và bốn dạng covariance; chỉ nhận ứng viên hội tụ,
-có nhóm nhỏ nhất ít nhất max(20, 1% số khách). BIC dùng chọn mô hình mật độ GMM,
-không so trực tiếp với inertia K-Means. Ma trận, cấu hình và mô hình đều được lưu.
+GMM k=4 dùng full covariance, reg_covar=0.1, 5 lần khởi tạo và seed 42, đúng
+Mục 3.5 của `main.pdf`. Biểu đồ BIC khảo sát k=2–8 với cùng cấu hình; k=8 có
+BIC thấp nhất trong miền khảo sát nhưng chỉ là chẩn đoán, không dùng chọn số
+nhóm cho bảng so sánh chính. Ward dùng k=4, dendrogram hiển thị 30 nhánh cuối.
+
+![BIC GMM — Hình 8](../outputs/figures/gmm_bic.png)
+
+| k | BIC | AIC |
+| --- | --- | --- |
+| 2 | 29,980.7679 | 29,859.7187 |
+| 3 | 29,699.9906 | 29,515.2313 |
+| 4 | 29,779.5401 | 29,531.0707 |
+| 5 | 29,792.4322 | 29,480.2527 |
+| 6 | 29,864.7911 | 29,488.9015 |
+| 7 | 29,946.6684 | 29,507.0686 |
+| 8 | 29,532.8991 | 29,029.5892 |
 
 ![Chọn k](../outputs/figures/kmeans_selection.png)
 
@@ -77,22 +105,65 @@ theo tiêu chí tương ứng; các chỉ số này không đo thành công kinh
 
 | Model | Components | Silhouette | DaviesBouldin | CalinskiHarabasz | SmallestSegment | LargestSegment | SmallestShare | LargestShare |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| RFM scoring | 10 | 0.1121 | 1.4531 | 1,267.0048 | 36 | 1337 | 0.0083 | 0.3095 |
+| RFM scoring | 10 | 0.0978 | 1.5422 | 1,145.2381 | 41 | 1072 | 0.0095 | 0.2481 |
 | K-Means k=4 | 4 | 0.3388 | 1.0124 | 3,330.8602 | 685 | 1622 | 0.1586 | 0.3755 |
-| GMM k=4 | 4 | 0.3376 | 0.9761 | 3,156.3589 | 554 | 1858 | 0.1282 | 0.4301 |
+| GMM k=4 | 4 | 0.3282 | 0.8903 | 2,570.0526 | 218 | 2234 | 0.0505 | 0.5171 |
 | Ward k=4 | 4 | 0.3066 | 1.0394 | 2,780.2228 | 210 | 2195 | 0.0486 | 0.5081 |
-| GMM BIC | 8 | 0.2894 | 1.0140 | 2,679.3941 | 69 | 986 | 0.0160 | 0.2282 |
 
 ![So sánh](../outputs/figures/model_comparison.png)
+
+![Mức trùng khớp — Hình 10](../outputs/figures/model_agreement.png)
+
+| ModelA | ModelB | ARI |
+| --- | --- | --- |
+| RFM scoring | K-Means k=4 | 0.3952 |
+| RFM scoring | GMM k=4 | 0.2766 |
+| RFM scoring | Ward k=4 | 0.2936 |
+| K-Means k=4 | GMM k=4 | 0.4337 |
+| K-Means k=4 | Ward k=4 | 0.4822 |
+| GMM k=4 | Ward k=4 | 0.6358 |
+
+K-Means chạy 10 seed (0–9) ở k=3, 4, 5; so với seed 0, đúng Bảng 10 của PDF:
+
+| k | MeanARI | MinimumARI | Seeds | ReferenceSeed |
+| --- | --- | --- | --- | --- |
+| 3 | 0.9901 | 0.9822 | 10 | 0 |
+| 4 | 0.9954 | 0.9813 | 10 | 0 |
+| 5 | 0.9795 | 0.9364 | 10 | 0 |
+
+Hồ sơ phương án k=5 (Bảng 12):
+
+| KMeans_k5 | CustomerCount | RecencyMedian | FrequencyMedian | MonetaryMedian | TenureMedian |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 316 | 5.0000 | 16.0000 | 6,156.0950 | 366.0000 |
+| 1 | 959 | 16.0000 | 6.0000 | 1,791.8400 | 289.0000 |
+| 2 | 1015 | 81.0000 | 3.0000 | 975.5400 | 268.0000 |
+| 3 | 838 | 24.0000 | 2.0000 | 346.6000 | 49.0000 |
+| 4 | 1192 | 212.0000 | 1.0000 | 236.4800 | 239.0000 |
+
+Hồ sơ GMM k=4:
+
+| GMM_Cluster | CustomerCount | RecencyMedian | FrequencyMedian | MonetaryMedian |
+| --- | --- | --- | --- | --- |
+| 0 | 235 | 4.0000 | 19.0000 | 7,272.7500 |
+| 1 | 1633 | 24.0000 | 5.0000 | 1,545.1400 |
+| 2 | 218 | 7.0000 | 2.0000 | 339.8650 |
+| 3 | 2234 | 124.0000 | 1.0000 | 324.9250 |
+
+Tỷ lệ khách có xác suất GMM lớn nhất dưới 0,7:
+**51.4%**.
 
 Độ ổn định qua năm seed (0–4), tính ARI cho mọi cặp, không phụ thuộc hoán vị nhãn:
 
 | Model | min | median |
 | --- | --- | --- |
-| GMM k=4 | 0.9190 | 0.9441 |
+| GMM k=4 | 0.9200 | 0.9703 |
 | K-Means k=4 | 0.9861 | 1.0000 |
 
-Độ nhạy GMM BIC theo regularization trên cùng đầu vào không chặn:
+Phân tích bổ sung trong `outputs/gmm_bic/` dùng cấu hình riêng: khảo sát 2–10
+thành phần, bốn dạng covariance, mô hình cuối 30 lần khởi tạo. Đây không phải
+cấu hình của Hình 8 hoặc GMM k=4 trong PDF và không nằm trong bảng so sánh chính.
+Độ nhạy của phân tích bổ sung theo regularization:
 
 | reg_covar | n_components | covariance_type | bic | smallest_segment | eligible_candidates |
 | --- | --- | --- | --- | --- | --- |
@@ -109,7 +180,7 @@ vì vậy không tự động dùng số nhóm này làm phân khúc kinh doanh 
 
 K-Means k=4 được giữ làm mô hình chính nhờ sự cân bằng giữa chất lượng phân cụm,
 kích thước nhóm, độ ổn định và khả năng diễn giải. GMM k=4 là đối chiếu trực tiếp;
-GMM BIC là phân tích khám phá ở số nhóm khác. RFM scoring có số nhóm khác nên
+GMM BIC là phân tích bổ sung ở số nhóm khác. RFM scoring có số nhóm khác nên
 metrics chỉ cung cấp ngữ cảnh, không xem là cuộc so sánh cùng độ chi tiết.
 
 ## 6. Chân dung và hành động
@@ -124,6 +195,8 @@ metrics chỉ cung cấp ngữ cảnh, không xem là cuộc so sánh cùng đ�
 ![PCA](../outputs/figures/kmeans_pca.png)
 
 ![Tỷ trọng](../outputs/figures/customer_value_shares.png)
+
+![Thành phần RFM — Hình 14](../outputs/figures/rfm_vs_kmeans.png)
 
 Tên VIP, Ngủ đông, Khách mới và Trung thành tiềm năng là nhãn mô tả tương đối
 trong tập dữ liệu. "Khách mới" là nhóm có tenure ngắn hơn nhóm trung gian còn lại,

@@ -4,12 +4,23 @@ venv/
 env/
 .env/
 
+# Local environment files and credentials
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+.aws/
+.codex/
+.agents/
+
 # Python cache and tooling files
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+htmlcov/
 
 # Jupyter temporary files
 .ipynb_checkpoints/
@@ -17,3 +28,12 @@ __pycache__/
 # Generated runtime caches
 results/gmm/
 .mplconfig/
+
+# Local editor and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*.log

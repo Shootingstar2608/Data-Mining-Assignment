@@ -1,6 +1,8 @@
 # Phân khúc khách hàng bằng Data Mining
 
-Project tích hợp hai PR: tạo đặc trưng và K-Means (#1), GMM độc lập (#2).
+Project lấy **Chương 3 của `main.pdf` làm chuẩn** cho cấu hình và số liệu.
+Pipeline tái lập RFM scoring, K-Means, GMM k=4 và Ward; GMM độc lập từ PR #2
+được giữ làm phân tích bổ sung.
 Mục tiêu là mô tả hành vi khách hàng Online Retail và đề xuất các giả thuyết
 chăm sóc/marketing. **K-Means k=4 là mô hình chính**; RFM scoring, GMM và Ward
 là các phương án đối chiếu.
@@ -28,19 +30,45 @@ Không cần Jupyter để chạy pipeline. Thời gian chạy phụ thuộc má
 
 ## Kết quả hiện hành
 
+- **[Báo cáo PDF](main.pdf)** — tài liệu chuẩn, ưu tiên phương pháp và bảng chi tiết ở Chương 3.
 - **[Báo cáo tiếng Việt](docs/REPORT.md)** — số liệu được sinh từ bảng kết quả.
 - `outputs/tables/customer_segments.csv` — đặc trưng, điểm baseline và nhãn từng mô hình.
 - `outputs/tables/model_comparison.csv` — metrics toàn bộ khách trên cùng ma trận.
 - `outputs/tables/segment_profiles.csv`, `segment_strategies.csv` — chân dung, hành động và KPI.
-- `outputs/tables/seed_stability.csv` — mọi cặp seed cho K-Means/GMM k=4.
+- `outputs/tables/kmeans_seed_stability.csv` — Bảng 10: k=3/4/5, 10 seed, so với seed 0.
+- `outputs/tables/seed_stability.csv` — kiểm tra bổ sung mọi cặp seed cho K-Means/GMM k=4.
+- `outputs/tables/gmm_selection.csv`, `outputs/figures/gmm_bic.png` — Hình 8, n_init=5, k=2–8.
+- `outputs/figures/model_agreement.png` — ma trận ARI, Hình 10.
+- `outputs/figures/rfm_vs_kmeans.png` — thành phần RFM, Hình 14.
 - `outputs/tables/preprocessing_sensitivity.csv` — kiểm tra riêng tác động chặn 99%.
 - `outputs/figures/` — phân phối, chọn k, PCA, chân dung và biểu đồ so sánh.
 - `outputs/model/` — K-Means, GMM k=4 và scaler để kiểm tra lại phép gán nhóm.
 - `outputs/gmm_bic/` — mô hình, probabilities, lựa chọn và độ nhạy GMM BIC.
 - `outputs/data_audit.json`, `run_summary.json` — thống kê làm sạch, fingerprint và phiên bản.
 
-Lần chạy đã kiểm tra có 4.320 khách, K-Means 4 nhóm và GMM BIC 8 nhóm. Đây là
-kết quả của cấu hình hiện tại, không hardcode số khách trong pipeline.
+Lần chạy theo PDF có 4.320 khách, K-Means 4 nhóm và GMM k=4 dùng 5 khởi tạo.
+RFM scoring dùng `qcut(rank(method="first"), 5)` với CustomerID tăng dần.
+Giá trị đồng hạng có thể nhận điểm khác nhau theo thứ tự dòng, đúng Mục 3.3.
+Hình 8 khảo sát GMM full covariance k=2–8, không dùng BIC chọn mô hình so sánh.
+Phân tích GMM BIC 8 nhóm trong `outputs/gmm_bic/` dùng cấu hình bổ sung riêng.
+Xem phạm vi đối chiếu và các mâu thuẫn nội bộ PDF trong [PDF_ALIGNMENT.md](docs/PDF_ALIGNMENT.md).
+
+## Cấu trúc repository
+
+| Đường dẫn | Nội dung |
+| --- | --- |
+| `src/` | Pipeline, xử lý dữ liệu, mô hình và xác minh |
+| `streamlit_app.py` | Demo tương tác |
+| `data/`, `Online Retail.xlsx` | Dữ liệu đã xử lý và dữ liệu gốc |
+| `outputs/` | Kết quả hiện hành đã tạo lại theo PDF, gồm model để chạy demo |
+| `docs/`, `main.pdf` | Báo cáo, hướng dẫn demo và đối chiếu PDF |
+| `notebooks/modeling.ipynb` | Notebook đọc kết quả hiện hành |
+| `results/`, `notebooks/modeling_pr1_snapshot.ipynb` | Kết quả lịch sử và mốc kiểm thử PDF |
+| `tests/`, `.github/workflows/` | Kiểm thử và CI tái lập từ Excel |
+
+Môi trường `.venv/`, cache, file `.env` và cấu hình cá nhân được bỏ qua bởi Git.
+Dữ liệu, model và hình trong `outputs/` được giữ trong repo để demo chạy ngay
+sau khi clone; chạy pipeline khi cần tạo lại.
 
 ## Kiểm tra
 
@@ -63,8 +91,10 @@ jupyter lab notebooks/modeling.ipynb
 
 Notebook hiện hành đọc kết quả của pipeline, không có bản huấn luyện riêng.
 `notebooks/modeling_pr1_snapshot.ipynb` và `results/pr1_snapshot/` giữ nguyên
-bản PR #1 trước tích hợp. Các kết quả PR #2 trong `results/gmm_*` và tài liệu
-tháng 10 là bản lịch sử; **không trộn với kết quả `outputs/` hiện hành**.
+bản PR #1 dùng làm mốc đối chiếu với Chương 3 của PDF; pipeline fit lại model
+và tests kiểm tra nhãn cùng metrics trùng mốc này. Các kết quả PR #2 trong
+`results/gmm_*` và tài liệu tháng 10 là bản lịch sử; **không trộn với kết quả
+`outputs/` hiện hành**.
 
 ## Quy ước phân tích
 

@@ -142,7 +142,7 @@ def eda(data):
     with st.expander("Thống kê RFM và giả định xử lý"):
         st.dataframe(customers[RFM].describe().round(2), width="stretch")
         st.write("Loại giao dịch thiếu mã khách, lượng/giá không dương và hóa đơn hủy khỏi bảng mua; loại dòng trùng và mã ngoài quy tắc sản phẩm. Hoàn/hủy hợp lệ được tổng hợp riêng để điều chỉnh Monetary.")
-        st.write("Giữ khách có chi tiêu ròng dương. Các giá trị RFM đồng hạng nhận cùng điểm baseline, nên số khách mỗi mức điểm không nhất thiết bằng nhau.")
+        st.write("Giữ khách có chi tiêu ròng dương. Theo báo cáo PDF, baseline RFM xếp hạng trước khi chia ngũ phân vị. Các giá trị đồng hạng có thể nhận điểm khác nhau theo thứ tự CustomerID.")
 
 
 def modeling(data):
@@ -160,23 +160,27 @@ def modeling(data):
         ).properties(height=300))
         st.dataframe(comparison.rename(columns={"Model": "Mô hình", "Components": "Số nhóm", "SmallestShare": "Tỷ lệ nhóm nhỏ nhất", "LargestShare": "Tỷ lệ nhóm lớn nhất"}).round(4), hide_index=True, width="stretch")
         takeaway("<b>K-Means k=4</b> là lựa chọn chính nhờ chất lượng phân cụm, độ ổn định và khả năng diễn giải. GMM k=4 có Davies–Bouldin tốt hơn; không có một mô hình thắng mọi tiêu chí.")
-        st.info("So sánh trực tiếp K-Means, GMM và Ward ở cùng k=4. RFM scoring có 10 nhóm và GMM BIC có số nhóm riêng; cần cân nhắc độ chi tiết khi đọc metrics.")
+        st.info("Theo Chương 3 của main.pdf: K-Means, GMM và Ward cùng k=4; RFM scoring có 10 nhóm. GMM dùng full covariance, reg_covar=0.1 và n_init=5.")
+        st.image(str(ROOT / "outputs/figures/model_agreement.png"), caption="Mức trùng khớp giữa bốn phương pháp — Hình 10.")
     with tab2:
-        variable = st.radio("Tiêu chí chọn k", ["Silhouette", "Inertia", "DaviesBouldin"], horizontal=True, key="k_metric")
+        variable = st.radio("Tiêu chí chọn k", ["Silhouette", "Inertia", "DaviesBouldin", "CalinskiHarabasz"], horizontal=True, key="k_metric")
         base = alt.Chart(data["selection"]).encode(x=alt.X("k:O", title="Số cụm k"), y=alt.Y(f"{variable}:Q", scale=alt.Scale(zero=False)), tooltip=["k:Q", alt.Tooltip(f"{variable}:Q", format=".4f")])
         curve = base.mark_line(point=True, color="#168C7F")
         selected = base.transform_filter(alt.datum.k == 4).mark_point(size=180, filled=True, color="#DA8B36")
         chart((curve + selected).properties(height=340))
         st.write("**Vì sao chọn k=4?** k=2 có silhouette cao hơn, nhưng mô tả hành vi còn thô. k=4 cân bằng mức chi tiết và khả năng đề xuất bốn hướng chăm sóc. Đây là quyết định có yếu tố nghiệp vụ, không phải tối ưu tuyệt đối về mọi chỉ số.")
         st.image(str(ROOT / "outputs/figures/ward_dendrogram.png"), caption="Ward: cấu trúc gộp nhóm và ngưỡng cắt bốn cụm.")
+        st.image(str(ROOT / "outputs/figures/gmm_bic.png"), caption="Hình 8: GMM full covariance, n_init=5, k=2–8. BIC là chẩn đoán; mô hình so sánh giữ k=4.")
     with tab3:
         stability = data["stability"].groupby("Model").ARI.agg(["min", "median"]).reset_index().rename(columns={"Model": "Mô hình", "min": "ARI thấp nhất", "median": "ARI trung vị"})
         st.subheader("Thay đổi khởi tạo, kết quả có giữ được không?")
+        st.dataframe(data["report_stability"].round(4), hide_index=True, width="stretch")
+        st.caption("Bảng 10 của PDF: K-Means k=3, 4, 5, mỗi k chạy 10 seed (0–9), so nhãn các seed 1–9 với seed 0.")
         st.dataframe(stability.round(4), hide_index=True, width="stretch")
         st.caption("Mọi cặp trong năm seed 0–4. ARI gần 1 nghĩa là phân nhóm gần giống nhau, kể cả khi hoán vị số hiệu nhãn.")
-        st.subheader("GMM BIC nhạy với regularization")
+        st.subheader("Phân tích bổ sung: độ nhạy GMM BIC")
         st.dataframe(data["gmm_sensitivity"].round(4), hide_index=True, width="stretch")
-        st.write("BIC chọn cấu hình mô hình mật độ trong dải ứng viên. Không so trực tiếp BIC với inertia K-Means. Thay đổi regularization có thể thay số nhóm, nên GMM BIC được giữ làm phân tích khám phá.")
+        st.write("Phần bổ sung khảo sát k=2–10 và bốn kiểu covariance, mô hình cuối dùng n_init=30. Cấu hình này khác Hình 8 và GMM k=4 trong PDF; không nằm trong bảng so sánh chính.")
         st.subheader("Chặn ngoại lệ ở phân vị 99%")
         st.dataframe(data["sensitivity"].round(4), hide_index=True, width="stretch")
         st.caption("Mỗi hàng tính metrics trên ma trận tiền xử lý tương ứng. ARI so với bản không chặn đo mức thay đổi phân nhóm; không gộp các hàng thành xếp hạng trên cùng ma trận.")

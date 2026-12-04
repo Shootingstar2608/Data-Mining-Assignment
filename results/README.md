@@ -2,6 +2,8 @@
 
 **Kết quả hiện hành ở `outputs/`; đọc `docs/REPORT.md`.** Thư mục này bảo tồn
 các kết quả trước tích hợp để truy vết, không dùng làm báo cáo mới nhất.
+Riêng `pr1_snapshot/` là mốc đối chiếu độc lập với Chương 3 của `main.pdf`;
+`tests/test_project.py` dùng các CSV ở đây để kiểm tra kết quả được tạo lại.
 
 | Thư mục | Nguồn và ý nghĩa |
 | --- | --- |

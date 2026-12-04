@@ -72,8 +72,13 @@ phân khúc hiện tại; đây không phải đánh giá khả năng dự báo 
 
 ![Phân phối](../outputs/figures/rfm_distributions.png)
 
-RFM scoring là baseline quy tắc. Điểm theo ngưỡng phân vị thực nghiệm, các giá trị
-bằng nhau nhận cùng điểm; vì thế số khách mỗi mức điểm không nhất thiết bằng nhau.
+RFM scoring là baseline quy tắc. Các giá trị được xếp hạng bằng
+`rank(method="first")` trước khi chia năm mức bằng `qcut`.
+Mỗi mức có số khách bằng nhau; các giá trị bằng nhau có thể nhận điểm khác nhau
+theo thứ tự dòng. Pipeline cố định thứ tự CustomerID tăng dần, đúng cấu hình
+Chương 3 của `main.pdf`.
+
+{markdown_table(pd.read_csv(tables / 'rfm_segment_profiles.csv'))}
 
 ## 4. Mô hình và cách chọn
 
@@ -81,10 +86,14 @@ K-Means khảo sát k=2–10, xét inertia, silhouette, Davies–Bouldin, độ 
 và khả năng diễn giải. k=4 là cấu hình kinh doanh được chọn để có bốn nhóm hành động;
 không khẳng định k=4 tối ưu tuyệt đối trên mọi chỉ số.
 
-GMM k=4 dùng full covariance, reg_covar=0.1, 30 lần khởi tạo. Ward dùng k=4.
-GMM BIC khảo sát 2–10 thành phần và bốn dạng covariance; chỉ nhận ứng viên hội tụ,
-có nhóm nhỏ nhất ít nhất max(20, 1% số khách). BIC dùng chọn mô hình mật độ GMM,
-không so trực tiếp với inertia K-Means. Ma trận, cấu hình và mô hình đều được lưu.
+GMM k=4 dùng full covariance, reg_covar=0.1, 5 lần khởi tạo và seed 42, đúng
+Mục 3.5 của `main.pdf`. Biểu đồ BIC khảo sát k=2–8 với cùng cấu hình; k=8 có
+BIC thấp nhất trong miền khảo sát nhưng chỉ là chẩn đoán, không dùng chọn số
+nhóm cho bảng so sánh chính. Ward dùng k=4, dendrogram hiển thị 30 nhánh cuối.
+
+![BIC GMM — Hình 8](../outputs/figures/gmm_bic.png)
+
+{markdown_table(pd.read_csv(tables / 'gmm_selection.csv'))}
 
 ![Chọn k](../outputs/figures/kmeans_selection.png)
 
@@ -98,11 +107,33 @@ theo tiêu chí tương ứng; các chỉ số này không đo thành công kinh
 
 ![So sánh](../outputs/figures/model_comparison.png)
 
+![Mức trùng khớp — Hình 10](../outputs/figures/model_agreement.png)
+
+{markdown_table(pd.read_csv(tables / 'model_agreement.csv'))}
+
+K-Means chạy 10 seed (0–9) ở k=3, 4, 5; so với seed 0, đúng Bảng 10 của PDF:
+
+{markdown_table(pd.read_csv(tables / 'kmeans_seed_stability.csv'))}
+
+Hồ sơ phương án k=5 (Bảng 12):
+
+{markdown_table(pd.read_csv(tables / 'kmeans_k5_profiles.csv'))}
+
+Hồ sơ GMM k=4:
+
+{markdown_table(pd.read_csv(tables / 'gmm_k4_profiles.csv'))}
+
+Tỷ lệ khách có xác suất GMM lớn nhất dưới 0,7:
+**{summary['gmm_k4_share_confidence_below_0_7']:.1%}**.
+
 Độ ổn định qua năm seed (0–4), tính ARI cho mọi cặp, không phụ thuộc hoán vị nhãn:
 
 {markdown_table(stability)}
 
-Độ nhạy GMM BIC theo regularization trên cùng đầu vào không chặn:
+Phân tích bổ sung trong `outputs/gmm_bic/` dùng cấu hình riêng: khảo sát 2–10
+thành phần, bốn dạng covariance, mô hình cuối 30 lần khởi tạo. Đây không phải
+cấu hình của Hình 8 hoặc GMM k=4 trong PDF và không nằm trong bảng so sánh chính.
+Độ nhạy của phân tích bổ sung theo regularization:
 
 {markdown_table(gmm_sensitivity)}
 
@@ -114,7 +145,7 @@ vì vậy không tự động dùng số nhóm này làm phân khúc kinh doanh 
 
 K-Means k=4 được giữ làm mô hình chính nhờ sự cân bằng giữa chất lượng phân cụm,
 kích thước nhóm, độ ổn định và khả năng diễn giải. GMM k=4 là đối chiếu trực tiếp;
-GMM BIC là phân tích khám phá ở số nhóm khác. RFM scoring có số nhóm khác nên
+GMM BIC là phân tích bổ sung ở số nhóm khác. RFM scoring có số nhóm khác nên
 metrics chỉ cung cấp ngữ cảnh, không xem là cuộc so sánh cùng độ chi tiết.
 
 ## 6. Chân dung và hành động
@@ -124,6 +155,8 @@ metrics chỉ cung cấp ngữ cảnh, không xem là cuộc so sánh cùng đ�
 ![PCA](../outputs/figures/kmeans_pca.png)
 
 ![Tỷ trọng](../outputs/figures/customer_value_shares.png)
+
+![Thành phần RFM — Hình 14](../outputs/figures/rfm_vs_kmeans.png)
 
 Tên VIP, Ngủ đông, Khách mới và Trung thành tiềm năng là nhãn mô tả tương đối
 trong tập dữ liệu. "Khách mới" là nhóm có tenure ngắn hơn nhóm trung gian còn lại,
